@@ -39,7 +39,7 @@ import kotlinx.coroutines.withContext
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun SettingsScreen(vm: TripViewModel, onBack: () -> Unit) {
+fun SettingsScreen(vm: TripViewModel, onBack: () -> Unit, onBleKey: () -> Unit) {
     val savedUrl by vm.baseUrl.collectAsState()
     val tokenSaved by vm.tokenSaved.collectAsState()
     var urlDraft by remember(savedUrl) { mutableStateOf(savedUrl) }
@@ -157,6 +157,18 @@ fun SettingsScreen(vm: TripViewModel, onBack: () -> Unit) {
             message?.let {
                 Spacer(Modifier.height(12.dp))
                 Text(it, color = Ink)
+            }
+            Spacer(Modifier.height(24.dp))
+            Text("车辆", color = Ink, fontSize = 16.sp)
+            Spacer(Modifier.height(4.dp))
+            Text(
+                "蓝牙数字钥匙仅限车主本人车辆。公开握手协议未齐备前，解闭锁显示为暂不可用。",
+                color = Muted,
+                fontSize = 12.sp,
+            )
+            Spacer(Modifier.height(8.dp))
+            TextButton(onClick = onBleKey, modifier = Modifier.fillMaxWidth()) {
+                Text("蓝牙数字钥匙")
             }
         }
     }

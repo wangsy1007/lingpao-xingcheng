@@ -1,4 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">零跑行程</string>
+    <string name="ble_near_channel">近场解锁</string>
+    <string name="ble_near_channel_desc">近场解锁前台提示（当前握手协议未公开，不会实际解闭锁）</string>
+    <string name="ble_near_title">近场解锁 · 暂不可用</string>
+    <string name="ble_near_body">已开启近场提示。公开资料没有蓝牙数字钥匙握手协议，本应用不会扫描或解闭锁。</string>
+    <string name="ble_near_stop">关闭</string>
 </resources>
