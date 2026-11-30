@@ -43,6 +43,12 @@ data class TripRow(
     val efficiency: Double?,
     val reconstructed: Boolean,
     val hasTrack: Boolean,
+    val avgSpeedKmh: Double? = null,
+    val startSocPercent: Double? = null,
+    val endSocPercent: Double? = null,
+    val pointCount: Int? = null,
+    val trackDropped: Boolean = false,
+    val approxTime: Boolean = false,
 )
 
 data class TripDetail(
@@ -68,6 +74,7 @@ data class TripDetail(
     val approxTime: Boolean,
     val frozen: Boolean,
     val trackNote: String?,
+    val trackDropped: Boolean = false,
 )
 
 data class TrackPoint(

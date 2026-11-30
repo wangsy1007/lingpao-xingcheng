@@ -146,7 +146,7 @@ private fun HomeList(ui: HomeUi, onOpen: (String) -> Unit) {
             Column {
                 Text("最近行程", color = Ink, fontWeight = FontWeight.SemiBold, fontSize = 18.sp)
                 Text(
-                    "列表来自行程统计的「最近行程」，最多 ${summary.limits.listedTripCap} 段。轨迹只覆盖最近一段。",
+                    "最近 30 天的行程。有轨迹的可以点进去看地图。",
                     color = Muted,
                     fontSize = 12.sp,
                 )
@@ -243,7 +243,7 @@ private fun Footer(summary: Summary) {
     val lines = buildList {
         add("这些行程是「零跑汽车」集成自己记录的。官方逐条行程接口没有数据，也没有街道地址。")
         if (stored != null && older != null && older > 0) {
-            add("累计 $stored 段，另有 $older 段更早的行程没有出现在这个实体上。")
+            add("累计 $stored 段，这次列出 ${summary.limits.listedCount} 段，另有 $older 段不在这次查询里。")
         }
         summary.reconstructedCount?.takeIf { it > 0 }?.let {
             add("其中 $it 段是靠里程跳变补记的，没有轨迹。")

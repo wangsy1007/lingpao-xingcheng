@@ -106,11 +106,9 @@ docker compose up --build -d
 
 ## Android
 
-应用名是「零跑行程」。首页是四个时段和最近行程列表；点进去看详情。最近一段会多显示电量、平均速度、轨迹点数，并用 WebView 里的 Leaflet 画在 OpenStreetMap 上，不需要地图密钥。更早的行程会写明只有最近一段有轨迹。零点之后今日里程变成 0 时，昨天的行程仍留在列表里，并有一行说明。
+应用名是「零跑行程」。首页是四个时段和最近行程列表；点进去看详情。每一段有轨迹的行程都会用 WebView 里的 Leaflet 画在 OpenStreetMap 上，不需要地图密钥。补记、轨迹已清理或点数不足的行程只显示统计，并说明没有路径。零点之后今日里程变成 0 时，昨天的行程仍留在列表里，并有一行说明。
 
-应用直接调用 Home Assistant：
-
-`GET {地址}/api/states/{实体}`，请求头 `Authorization: Bearer <令牌>`。
+时段统计来自行程统计实体的 REST 接口。行程列表和每一段的轨迹走 Home Assistant WebSocket：地址由设置里的 `http(s)://主机:端口` 换成 `ws(s)://主机:端口/api/websocket`，用同一枚长期访问令牌登录，再调用 `leapmotor/trips/list` 和 `leapmotor/trips/track`。
 
 打开右上角设置：
 

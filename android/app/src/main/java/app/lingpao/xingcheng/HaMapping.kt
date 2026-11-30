@@ -17,7 +17,7 @@ const val ENTITY_TRACK = "sensor.ling_pao_a10_172743_xing_cheng_gui_ji"
 private val Shanghai: ZoneId = ZoneId.of("Asia/Shanghai")
 private val IsoSeconds: DateTimeFormatter = DateTimeFormatter.ofPattern("yyyy-MM-dd'T'HH:mm:ssXXX")
 private val BlankStates = setOf("", "unknown", "unavailable", "none", "null")
-private const val TrackNote = "只有最近一段行程带有轨迹。这段只保留行程统计列表里的字段。"
+private const val TrackNote = "这段行程没有可绘制的轨迹。"
 private const val RolloverNote = "今日里程已在零点清零，最近一段行程仍是昨天的记录。"
 
 data class HaSnapshot(
@@ -25,6 +25,82 @@ data class HaSnapshot(
     val latest: JSONObject,
     val track: JSONObject,
 )
+
+fun summaryFromStats(
+    stats: JSONObject,
+    trips: List<TripRow>,
+    now: ZonedDateTime = ZonedDateTime.now(Shanghai),
+): Summary {
+    val base = mapSummary(HaSnapshot(stats, JSONObject(), JSONObject()), now)
+    val ended = trips.firstOrNull()?.endedAt
+    val rollover = base.todayKm == 0.0 && endedBeforeToday(ended, now)
+    val stored = base.limits.storedTripCount
+    return base.copy(
+        midnightRollover = rollover,
+        rolloverNote = if (rollover) RolloverNote else null,
+        latestTripId = trips.firstOrNull()?.id,
+        limits = base.limits.copy(
+            listedTripCap = 30,
+            listedCount = trips.size,
+            olderTripsNotExposed = stored?.let { (it - trips.size).coerceAtLeast(0) },
+            trackOnlyForLatest = false,
+        ),
+    )
+}
+
+fun tripsFromWebsocket(result: JSONObject): List<TripRow> {
+    val raw = result.optJSONArray("trips") ?: return emptyList()
+    return buildList {
+        for (index in 0 until raw.length()) {
+            raw.optJSONObject(index)?.let(::tripFromSummary)?.let(::add)
+        }
+    }
+}
+
+fun trackFromWebsocket(tripId: String, result: JSONObject): Track {
+    val points = parsePointArray(result.optJSONArray("points"))
+    val id = result.optJSONObject("trip")?.stringOrNull("id") ?: tripId
+    return Track(
+        tripId = id,
+        coordinateSystem = "WGS-84",
+        pointCountFull = points.size,
+        points = points,
+    )
+}
+
+fun detailFromRow(row: TripRow): TripDetail {
+    val note = when {
+        row.hasTrack -> null
+        row.reconstructed -> "这段是靠里程跳变补记的，没有轨迹。"
+        row.trackDropped -> "这段行程的轨迹已经清理，没有可绘制的路径。"
+        else -> TrackNote
+    }
+    return TripDetail(
+        id = row.id,
+        source = "websocket",
+        startedAt = row.startedAt,
+        endedAt = row.endedAt,
+        distanceKm = row.distanceKm,
+        durationMin = row.durationMin,
+        energyKwh = row.energyKwh,
+        efficiency = row.efficiency,
+        reconstructed = row.reconstructed,
+        hasTrack = row.hasTrack,
+        avgSpeedKmh = row.avgSpeedKmh,
+        startSocPercent = row.startSocPercent,
+        endSocPercent = row.endSocPercent,
+        pointCount = row.pointCount,
+        distanceSourceLabel = null,
+        startLat = null,
+        startLon = null,
+        endLat = null,
+        endLon = null,
+        approxTime = row.approxTime,
+        frozen = false,
+        trackNote = note,
+        trackDropped = row.trackDropped,
+    )
+}
 
 fun mapSummary(snapshot: HaSnapshot, now: ZonedDateTime = ZonedDateTime.now(Shanghai)): Summary {
     val attrs = attrsOf(snapshot.stats)
@@ -187,7 +263,48 @@ private fun period(key: String, label: String, attrs: JSONObject): Period {
 }
 
 private fun hasTrack(tripId: String, track: Track): Boolean =
-    track.tripId == tripId && track.points.isNotEmpty()
+    track.tripId == tripId && track.points.size >= 2
+
+private fun tripFromSummary(item: JSONObject): TripRow? {
+    val id = item.stringOrNull("id") ?: return null
+    val reconstructed = item.optBoolean("reconstructed")
+    val dropped = item.optBoolean("track_dropped")
+    val pointCount = item.optIntOrNull("point_count")
+    return TripRow(
+        id = id,
+        startedAt = toIso(item.opt("started_at")),
+        endedAt = toIso(item.opt("ended_at")),
+        distanceKm = item.optNum("distance_km"),
+        durationMin = item.optNum("duration_min"),
+        energyKwh = item.optNum("energy_kwh"),
+        efficiency = item.optNum("efficiency"),
+        reconstructed = reconstructed,
+        hasTrack = !reconstructed && !dropped && (pointCount ?: 0) >= 2,
+        avgSpeedKmh = item.optNum("avg_speed_kmh"),
+        startSocPercent = item.optNum("start_soc"),
+        endSocPercent = item.optNum("end_soc"),
+        pointCount = pointCount,
+        trackDropped = dropped,
+        approxTime = item.optBoolean("approx_time"),
+    )
+}
+
+private fun parsePointArray(raw: JSONArray?): List<TrackPoint> {
+    if (raw == null) return emptyList()
+    return buildList {
+        for (index in 0 until raw.length()) {
+            val point = raw.optJSONArray(index)?.let(::parsePoint) ?: continue
+            add(point)
+        }
+    }
+}
+
+private fun endedBeforeToday(iso: String?, now: ZonedDateTime): Boolean {
+    if (iso.isNullOrBlank()) return false
+    val ended = runCatching { OffsetDateTime.parse(iso).atZoneSameInstant(Shanghai).toLocalDate() }.getOrNull()
+        ?: return false
+    return ended.isBefore(now.withZoneSameInstant(Shanghai).toLocalDate())
+}
 
 private fun parsePoint(raw: JSONArray): TrackPoint? {
     if (raw.length() < 2) return null

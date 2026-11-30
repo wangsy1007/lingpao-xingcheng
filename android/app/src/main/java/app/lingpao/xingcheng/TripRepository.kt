@@ -18,7 +18,13 @@ class TripRepository(context: Context) {
         .followRedirects(false)
         .followSslRedirects(false)
         .build()
-    private var cache: Pair<Long, HaSnapshot>? = null
+    private val wsHttp = OkHttpClient.Builder()
+        .connectTimeout(15, TimeUnit.SECONDS)
+        .readTimeout(0, TimeUnit.MILLISECONDS)
+        .writeTimeout(15, TimeUnit.SECONDS)
+        .build()
+    private val socket = HaSocket(wsHttp)
+    private var listed: Pair<Long, List<TripRow>>? = null
 
     fun baseUrl(): String {
         val saved = synchronized(lock) { prefs.getString(KEY_URL, null) }?.trim().orEmpty()
@@ -47,44 +53,51 @@ class TripRepository(context: Context) {
             if (trimmed.isNotEmpty()) editor.putString(KEY_TOKEN, trimmed)
             editor.commit()
         }
-        cache = null
+        listed = null
     }
 
     fun clearToken() {
         synchronized(lock) { prefs.edit().remove(KEY_TOKEN).commit() }
-        cache = null
+        listed = null
     }
 
     fun home(): Pair<Summary, List<TripRow>> {
-        val snapshot = load(force = true)
-        return mapSummary(snapshot) to mapTrips(snapshot)
+        if (!isReady()) throw ApiException(missingMessage())
+        val stats = fetch(ENTITY_STATS)
+        val trips = loadTrips(force = true)
+        return summaryFromStats(stats, trips) to trips
     }
 
     fun detail(id: String): Pair<TripDetail, Track?> {
-        val snapshot = load(force = false)
-        val detail = mapDetail(snapshot, id)
-        val track = if (detail.hasTrack) mapTrack(snapshot) else null
+        if (!isReady()) throw ApiException(missingMessage())
+        val row = loadTrips(force = false).firstOrNull { it.id == id }
+            ?: throw ApiException("这段行程不在最近列表里")
+        val detail = detailFromRow(row)
+        if (!detail.hasTrack) return detail to null
+        val secret = token() ?: throw ApiException(missingMessage())
+        val result = socket.use(baseUrl(), secret) { it.tripTrack(id) }
+        val track = trackFromWebsocket(id, result)
+        if (track.tripId != id || track.points.size < 2) {
+            return detail.copy(hasTrack = false, trackNote = detail.trackNote ?: "这段行程没有可绘制的轨迹。") to null
+        }
         return detail to track
     }
 
     fun checkConnection(): String {
-        val summary = mapSummary(load(force = true))
+        val summary = home().first
         val km = summary.todayKm?.let { trimNumber(it) } ?: "—"
         return "已连上 Home Assistant，今日 $km km"
     }
 
-    private fun load(force: Boolean): HaSnapshot {
-        if (!isReady()) throw ApiException(missingMessage())
+    private fun loadTrips(force: Boolean): List<TripRow> {
         val now = System.currentTimeMillis()
-        val cached = cache
+        val cached = listed
         if (!force && cached != null && now - cached.first < CACHE_MS) return cached.second
-        val snapshot = HaSnapshot(
-            stats = fetch(ENTITY_STATS),
-            latest = fetch(ENTITY_LATEST),
-            track = fetch(ENTITY_TRACK),
-        )
-        cache = System.currentTimeMillis() to snapshot
-        return snapshot
+        val secret = token() ?: throw ApiException(missingMessage())
+        val result = socket.use(baseUrl(), secret) { it.listTrips() }
+        val trips = tripsFromWebsocket(result)
+        listed = System.currentTimeMillis() to trips
+        return trips
     }
 
     private fun fetch(entityId: String): JSONObject {

@@ -86,7 +86,7 @@ fun DetailScreen(vm: TripViewModel, tripId: String, onBack: () -> Unit) {
 
 @Composable
 private fun DetailBody(detail: TripDetail, track: Track?, modifier: Modifier = Modifier) {
-    val trackForThis = track?.takeIf { it.tripId == detail.id && it.points.isNotEmpty() }
+    val trackForThis = track?.takeIf { it.tripId == detail.id && it.points.size >= 2 && detail.hasTrack }
     Column(
         modifier = modifier
             .fillMaxSize()
@@ -109,24 +109,22 @@ private fun DetailBody(detail: TripDetail, track: Track?, modifier: Modifier = M
         if (detail.frozen) {
             Banner("这段在车端失联后收尾。", Amber)
         }
-        if (detail.hasTrack && trackForThis != null) {
-            Text("最近一段行程", color = Ink, fontWeight = FontWeight.SemiBold)
-            MetricGrid(
-                listOf(
-                    "平均速度" to formatSpeed(detail.avgSpeedKmh),
-                    "轨迹点数" to (detail.pointCount?.toString() ?: trackForThis.points.size.toString()),
-                    "起始电量" to formatSoc(detail.startSocPercent),
-                    "结束电量" to formatSoc(detail.endSocPercent),
-                ),
-            )
-            detail.distanceSourceLabel?.let { label ->
-                Text("里程口径：$label", color = Muted, fontSize = 13.sp)
-            }
-            if (detail.startLat != null || detail.endLat != null) {
-                Text("起点 ${formatCoord(detail.startLat, detail.startLon)}", color = Muted, fontSize = 13.sp)
-                Text("终点 ${formatCoord(detail.endLat, detail.endLon)}", color = Muted, fontSize = 13.sp)
-                Text("只有坐标，没有街道地址。", color = Muted, fontSize = 12.sp)
-            }
+        if (detail.trackDropped && !detail.reconstructed) {
+            Banner("这段行程的轨迹已经清理，没有可绘制的路径。", Amber)
+        }
+        val metrics = buildList {
+            detail.avgSpeedKmh?.let { add("平均速度" to formatSpeed(it)) }
+            val count = detail.pointCount ?: trackForThis?.points?.size
+            count?.let { add("轨迹点数" to it.toString()) }
+            detail.startSocPercent?.let { add("起始电量" to formatSoc(it)) }
+            detail.endSocPercent?.let { add("结束电量" to formatSoc(it)) }
+        }
+        if (metrics.isNotEmpty()) MetricGrid(metrics)
+        detail.distanceSourceLabel?.let { label ->
+            Text("里程口径：$label", color = Muted, fontSize = 13.sp)
+        }
+        if (trackForThis != null) {
+            Text("行程轨迹", color = Ink, fontWeight = FontWeight.SemiBold)
             TrackMap(
                 points = trackForThis.points,
                 modifier = Modifier
@@ -134,17 +132,13 @@ private fun DetailBody(detail: TripDetail, track: Track?, modifier: Modifier = M
                     .height(320.dp)
                     .clip(RoundedCornerShape(16.dp)),
             )
-            val system = trackForThis.coordinateSystem ?: "WGS-84"
             Text(
-                "轨迹 ${trackForThis.points.size} 个点，$system，底图 OpenStreetMap。底图需要联网。",
+                "轨迹 ${trackForThis.points.size} 个点，WGS-84，底图 OpenStreetMap。底图需要联网。",
                 color = Muted,
                 fontSize = 12.sp,
             )
-        } else {
-            Banner(
-                detail.trackNote ?: "只有最近一段行程带有轨迹。这段只保留行程统计列表里的字段。",
-                Muted,
-            )
+        } else if (!detail.reconstructed && !detail.trackDropped) {
+            Banner(detail.trackNote ?: "这段行程没有可绘制的轨迹。", Muted)
         }
         Spacer(Modifier.height(16.dp))
     }
