@@ -33,7 +33,9 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
@@ -130,18 +132,7 @@ private fun HomeList(ui: HomeUi, onOpen: (String) -> Unit) {
                 )
             }
         }
-        item {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                summary.periods.chunked(2).forEach { row ->
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        row.forEach { period ->
-                            PeriodChip(period, Modifier.weight(1f))
-                        }
-                        if (row.size == 1) Spacer(Modifier.weight(1f))
-                    }
-                }
-            }
-        }
+        item { PeriodGrid(summary.periods) }
         item {
             Column {
                 Text("最近行程", color = Ink, fontWeight = FontWeight.SemiBold, fontSize = 18.sp)
@@ -170,15 +161,60 @@ private fun HomeList(ui: HomeUi, onOpen: (String) -> Unit) {
 }
 
 @Composable
-private fun PeriodChip(period: Period, modifier: Modifier = Modifier) {
+private fun PeriodGrid(periods: List<Period>) {
+    Layout(
+        modifier = Modifier.fillMaxWidth(),
+        content = { periods.forEach { PeriodChip(it) } },
+    ) { measurables, constraints ->
+        if (measurables.isEmpty()) {
+            layout(constraints.maxWidth, 0) {}
+        } else {
+            val columns = 2
+            val gap = 8.dp.roundToPx()
+            val rows = (measurables.size + columns - 1) / columns
+            val cellWidth = (constraints.maxWidth - gap).coerceAtLeast(0) / columns
+            val widthRemainder = (constraints.maxWidth - gap) - cellWidth * columns
+            val probe = Constraints(
+                minWidth = cellWidth,
+                maxWidth = cellWidth,
+                minHeight = 0,
+                maxHeight = Constraints.Infinity,
+            )
+            val contentHeight = measurables.maxOf { it.measure(probe).height }
+            val height = contentHeight * rows + gap * (rows - 1).coerceAtLeast(0)
+            layout(constraints.maxWidth, height) {
+                measurables.forEachIndexed { index, measurable ->
+                    val column = index % columns
+                    val row = index / columns
+                    val width = cellWidth + if (column == 0) widthRemainder else 0
+                    val placeable = measurable.measure(Constraints.fixed(width, contentHeight))
+                    placeable.placeRelative(
+                        column * (cellWidth + gap) + if (column > 0) widthRemainder else 0,
+                        row * (contentHeight + gap),
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun PeriodChip(period: Period) {
     Column(
-        modifier = modifier
+        modifier = Modifier
+            .fillMaxSize()
             .background(CardHigh, RoundedCornerShape(16.dp))
             .padding(14.dp),
     ) {
-        Text(period.label, color = Muted, fontSize = 12.sp)
+        Text(period.label, color = Muted, fontSize = 12.sp, maxLines = 1)
         Spacer(Modifier.height(4.dp))
-        Text(formatKm(period.km), color = Lime, fontSize = 20.sp, fontWeight = FontWeight.SemiBold)
+        Text(
+            formatKm(period.km),
+            color = Lime,
+            fontSize = 20.sp,
+            fontWeight = FontWeight.SemiBold,
+            maxLines = 1,
+        )
         Text(periodMeta(period), color = Muted, fontSize = 12.sp)
     }
 }
