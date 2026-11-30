@@ -1,0 +1,240 @@
+{
+  "now": "2026-11-30T08:00:00+08:00",
+  "stats": {
+    "entity_id": "sensor.ling_pao_a10_172743_xing_cheng_tong_ji",
+    "state": "0",
+    "last_updated": "2026-11-30T00:00:12+00:00",
+    "attributes": {
+      "unit_of_measurement": "km",
+      "friendly_name": "零跑 A10 行程统计",
+      "今日": {
+        "count": 0,
+        "km": 0,
+        "kwh": 0,
+        "kwh_per_100km": null
+      },
+      "近7天": {
+        "count": 8,
+        "km": 61,
+        "kwh": 10.4,
+        "kwh_per_100km": 17.0
+      },
+      "近30天": {
+        "count": 18,
+        "km": 214,
+        "kwh": 36.2,
+        "kwh_per_100km": 16.9
+      },
+      "累计": {
+        "count": 29,
+        "km": 612.0
+      },
+      "补记段数": 4,
+      "漏采记录数": 1,
+      "最近行程": [
+        {
+          "id": "a10-00",
+          "started_at": 1795964700,
+          "ended_at": 1795966080,
+          "distance_km": 6,
+          "duration_min": null,
+          "energy_kwh": 1.05,
+          "efficiency": 17.5,
+          "reconstructed": true
+        },
+        {
+          "id": "a10-01",
+          "started_at": 1795957800,
+          "ended_at": 1795959720,
+          "distance_km": 17,
+          "duration_min": 32,
+          "energy_kwh": 3.15,
+          "efficiency": 18.5,
+          "reconstructed": false
+        },
+        {
+          "id": "a10-02",
+          "started_at": 1795863720,
+          "ended_at": 1795865040,
+          "distance_km": 9,
+          "duration_min": 22,
+          "energy_kwh": 1.6,
+          "efficiency": 17.8,
+          "reconstructed": false
+        },
+        {
+          "id": "a10-03",
+          "started_at": 1795840800,
+          "ended_at": 1795841640,
+          "distance_km": 5,
+          "duration_min": 14,
+          "energy_kwh": 0.9,
+          "efficiency": 18.0,
+          "reconstructed": false
+        },
+        {
+          "id": "a10-04",
+          "started_at": 1795773900,
+          "ended_at": 1795776300,
+          "distance_km": 21,
+          "duration_min": 40,
+          "energy_kwh": 3.6,
+          "efficiency": 17.1,
+          "reconstructed": false
+        },
+        {
+          "id": "a10-05",
+          "started_at": 1795650480,
+          "ended_at": 1795651560,
+          "distance_km": 8,
+          "duration_min": 18,
+          "energy_kwh": 1.4,
+          "efficiency": 17.5,
+          "reconstructed": false
+        },
+        {
+          "id": "a10-06",
+          "started_at": 1795608660,
+          "ended_at": 1795610220,
+          "distance_km": 12,
+          "duration_min": 26,
+          "energy_kwh": 2.1,
+          "efficiency": 17.5,
+          "reconstructed": false
+        },
+        {
+          "id": "a10-07",
+          "started_at": 1795512780,
+          "ended_at": 1795513440,
+          "distance_km": 4,
+          "duration_min": 11,
+          "energy_kwh": 0.7,
+          "efficiency": 17.5,
+          "reconstructed": false
+        },
+        {
+          "id": "a10-08",
+          "started_at": 1795396800,
+          "ended_at": 1795398600,
+          "distance_km": 15,
+          "duration_min": 30,
+          "energy_kwh": 2.6,
+          "efficiency": 17.3,
+          "reconstructed": false
+        },
+        {
+          "id": "a10-09",
+          "started_at": 1795352700,
+          "ended_at": 1795353660,
+          "distance_km": 7,
+          "duration_min": 16,
+          "energy_kwh": 1.2,
+          "efficiency": 17.1,
+          "reconstructed": false
+        }
+      ]
+    }
+  },
+  "latest": {
+    "entity_id": "sensor.ling_pao_a10_172743_zui_jin_xing_cheng",
+    "state": "17.0",
+    "attributes": {
+      "unit_of_measurement": "km",
+      "friendly_name": "零跑 A10 最近行程",
+      "id": "a10-01",
+      "开始": "2026-11-29T21:10:00+08:00",
+      "结束": "2026-11-29T21:42:00+08:00",
+      "时长_分钟": 32,
+      "里程_km": 17.0,
+      "里程口径": "总里程差分(整数, 误差±1km)",
+      "耗电_kwh": 3.15,
+      "百公里能耗_kwh": 18.5,
+      "平均速度_kmh": 31.9,
+      "起始电量_%": 78,
+      "结束电量_%": 71,
+      "起点": [
+        30.2741,
+        120.1552
+      ],
+      "终点": [
+        30.3014,
+        120.1218
+      ],
+      "轨迹点数": 8,
+      "轨迹已清理": false,
+      "靠里程跳变补记": false,
+      "时间近似": false,
+      "未观测区间_秒": null,
+      "车端失联收尾": false
+    }
+  },
+  "track": {
+    "entity_id": "sensor.ling_pao_a10_172743_xing_cheng_gui_ji",
+    "state": "8",
+    "attributes": {
+      "unit_of_measurement": "点",
+      "friendly_name": "零跑 A10 行程轨迹",
+      "trip_id": "a10-01",
+      "coordinate_system": "WGS-84",
+      "point_count_full": 8,
+      "points": [
+        [
+          30.2741,
+          120.1552,
+          0,
+          1795957800.0,
+          78
+        ],
+        [
+          30.278868,
+          120.150429,
+          28.4,
+          1795958074.3,
+          77
+        ],
+        [
+          30.283464,
+          120.145657,
+          42.0,
+          1795958348.6,
+          76
+        ],
+        [
+          30.28775,
+          120.140886,
+          36.5,
+          1795958622.9,
+          75
+        ],
+        [
+          30.29165,
+          120.136114,
+          51.2,
+          1795958897.1,
+          74
+        ],
+        [
+          30.295164,
+          120.131343,
+          33.0,
+          1795959171.4,
+          73
+        ],
+        [
+          30.298368,
+          120.126571,
+          22.4,
+          1795959445.7,
+          72
+        ],
+        [
+          30.3014,
+          120.1218,
+          8.1,
+          1795959720.0,
+          71
+        ]
+      ]
+    }
+  }
+}

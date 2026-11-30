@@ -1,0 +1,119 @@
+{
+  "now": "2026-11-30T10:00:00+08:00",
+  "stats": {
+    "entity_id": "sensor.ling_pao_a10_172743_xing_cheng_tong_ji",
+    "state": "12",
+    "last_updated": "2026-11-30T02:00:05+00:00",
+    "attributes": {
+      "今日": {
+        "count": 1,
+        "km": 12,
+        "kwh": 2.04,
+        "kwh_per_100km": 17.0
+      },
+      "近7天": {
+        "count": 6,
+        "km": 58,
+        "kwh": 9.8,
+        "kwh_per_100km": 16.9
+      },
+      "近30天": {
+        "count": 16,
+        "km": 190,
+        "kwh": 32.1,
+        "kwh_per_100km": 16.9
+      },
+      "累计": {
+        "count": 30,
+        "km": 624.0
+      },
+      "补记段数": 4,
+      "漏采记录数": 1,
+      "最近行程": [
+        {
+          "id": "a10-today",
+          "started_at": 1796001300,
+          "ended_at": 1796003220,
+          "distance_km": 12,
+          "duration_min": 32,
+          "energy_kwh": 2.04,
+          "efficiency": 17.0,
+          "reconstructed": false
+        },
+        {
+          "id": "a10-01",
+          "started_at": 1795957800,
+          "ended_at": 1795959720,
+          "distance_km": 17,
+          "duration_min": 32,
+          "energy_kwh": 3.15,
+          "efficiency": 18.5,
+          "reconstructed": false
+        }
+      ]
+    }
+  },
+  "latest": {
+    "entity_id": "sensor.ling_pao_a10_172743_zui_jin_xing_cheng",
+    "state": "12.0",
+    "attributes": {
+      "id": "a10-today",
+      "开始": "2026-11-30T09:15:00+08:00",
+      "结束": "2026-11-30T09:47:00+08:00",
+      "时长_分钟": 32,
+      "里程_km": 12.0,
+      "里程口径": "总里程差分(整数, 误差±1km)",
+      "耗电_kwh": 2.04,
+      "百公里能耗_kwh": 17.0,
+      "平均速度_kmh": 22.5,
+      "起始电量_%": 80,
+      "结束电量_%": 74,
+      "起点": [
+        30.25,
+        120.18
+      ],
+      "终点": [
+        30.27,
+        120.17
+      ],
+      "轨迹点数": 3,
+      "轨迹已清理": false,
+      "靠里程跳变补记": false,
+      "时间近似": false,
+      "未观测区间_秒": null,
+      "车端失联收尾": false
+    }
+  },
+  "track": {
+    "entity_id": "sensor.ling_pao_a10_172743_xing_cheng_gui_ji",
+    "state": "3",
+    "attributes": {
+      "trip_id": "a10-today",
+      "coordinate_system": "WGS-84",
+      "point_count_full": 3,
+      "points": [
+        [
+          30.25,
+          120.18,
+          0,
+          1796001300.0,
+          80
+        ],
+        [
+          30.26,
+          120.175,
+          38.2,
+          1796002260.0,
+          77
+        ],
+        [
+          30.27,
+          120.17,
+          6.4,
+          1796003220.0,
+          74
+        ]
+      ]
+    }
+  }
+}

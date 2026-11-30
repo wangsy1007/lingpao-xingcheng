@@ -1,0 +1,11 @@
+services:
+  api:
+    build: ./backend
+    ports:
+      - "8080:8080"
+    environment:
+      HA_BASE_URL: ${HA_BASE_URL:-http://47.93.99.2:8123}
+      HA_LONG_LIVED_TOKEN: ${HA_LONG_LIVED_TOKEN:-}
+      BIND_HOST: 0.0.0.0
+      BIND_PORT: "8080"
+    restart: unless-stopped
