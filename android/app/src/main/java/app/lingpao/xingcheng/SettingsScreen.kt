@@ -28,7 +28,9 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.Dispatchers
@@ -38,18 +40,27 @@ import kotlinx.coroutines.withContext
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun SettingsScreen(vm: TripViewModel, onBack: () -> Unit) {
-    val saved by vm.baseUrl.collectAsState()
-    var draft by remember(saved) { mutableStateOf(saved) }
+    val savedUrl by vm.baseUrl.collectAsState()
+    val tokenSaved by vm.tokenSaved.collectAsState()
+    var urlDraft by remember(savedUrl) { mutableStateOf(savedUrl) }
+    var tokenDraft by remember { mutableStateOf("") }
     var message by remember { mutableStateOf<String?>(null) }
     var busy by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
-    val context = androidx.compose.ui.platform.LocalContext.current
+    val context = LocalContext.current
+    val fieldColors = OutlinedTextFieldDefaults.colors(
+        focusedBorderColor = Lime,
+        focusedLabelColor = Lime,
+        cursorColor = Lime,
+        focusedTextColor = Ink,
+        unfocusedTextColor = Ink,
+    )
 
     Scaffold(
         containerColor = Bg,
         topBar = {
             TopAppBar(
-                title = { Text("后端地址") },
+                title = { Text("Home Assistant") },
                 navigationIcon = {
                     IconButton(onClick = onBack) {
                         Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "返回", tint = Lime)
@@ -61,33 +72,45 @@ fun SettingsScreen(vm: TripViewModel, onBack: () -> Unit) {
     ) { padding ->
         Column(modifier = Modifier.fillMaxSize().padding(padding).padding(16.dp)) {
             Text(
-                "手机只访问这个后端。Home Assistant 的长期访问令牌留在服务器上，不要写进手机。",
+                "应用直接读取你 NAS 上的 Home Assistant。长期访问令牌只保存在这台手机的加密存储里。",
                 color = Muted,
                 fontSize = 13.sp,
             )
             Spacer(Modifier.height(16.dp))
             OutlinedTextField(
-                value = draft,
-                onValueChange = { draft = it },
+                value = urlDraft,
+                onValueChange = { urlDraft = it },
                 modifier = Modifier.fillMaxWidth(),
-                label = { Text("服务根地址") },
+                label = { Text("Home Assistant 地址") },
                 singleLine = true,
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri),
-                colors = OutlinedTextFieldDefaults.colors(
-                    focusedBorderColor = Lime,
-                    focusedLabelColor = Lime,
-                    cursorColor = Lime,
-                    focusedTextColor = Ink,
-                    unfocusedTextColor = Ink,
-                ),
+                colors = fieldColors,
             )
             Spacer(Modifier.height(8.dp))
-            Text("例如 ${BuildConfig.DEFAULT_BASE_URL}，不要在末尾加 /api。", color = Muted, fontSize = 12.sp)
+            Text("默认 ${BuildConfig.DEFAULT_BASE_URL}，不要在末尾加 /api。", color = Muted, fontSize = 12.sp)
+            Spacer(Modifier.height(16.dp))
+            OutlinedTextField(
+                value = tokenDraft,
+                onValueChange = { tokenDraft = it },
+                modifier = Modifier.fillMaxWidth(),
+                label = { Text("长期访问令牌") },
+                singleLine = true,
+                visualTransformation = PasswordVisualTransformation(),
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
+                colors = fieldColors,
+            )
+            Spacer(Modifier.height(8.dp))
+            Text(
+                if (tokenSaved) "令牌已保存在本机。留空表示不修改。" else "还没有保存令牌。",
+                color = Muted,
+                fontSize = 12.sp,
+            )
             Spacer(Modifier.height(16.dp))
             Button(
                 onClick = {
                     try {
-                        vm.saveBaseUrl(draft)
+                        vm.saveSettings(urlDraft, tokenDraft)
+                        tokenDraft = ""
                         message = "已保存"
                     } catch (error: ApiException) {
                         message = error.message
@@ -103,12 +126,17 @@ fun SettingsScreen(vm: TripViewModel, onBack: () -> Unit) {
                     scope.launch {
                         val result = withContext(Dispatchers.IO) {
                             try {
-                                vm.saveBaseUrl(draft)
-                                TripRepository(context).checkConnection()
+                                vm.saveSettings(urlDraft, tokenDraft)
+                                if (!vm.tokenSaved.value) {
+                                    "请先填写长期访问令牌。"
+                                } else {
+                                    TripRepository(context).checkConnection()
+                                }
                             } catch (error: Exception) {
                                 error.message ?: "测试失败"
                             }
                         }
+                        if (vm.tokenSaved.value) tokenDraft = ""
                         message = result
                         busy = false
                     }
@@ -116,6 +144,16 @@ fun SettingsScreen(vm: TripViewModel, onBack: () -> Unit) {
                 enabled = !busy,
                 modifier = Modifier.fillMaxWidth(),
             ) { Text(if (busy) "测试中" else "测试连接") }
+            if (tokenSaved) {
+                TextButton(
+                    onClick = {
+                        vm.clearToken()
+                        tokenDraft = ""
+                        message = "已清除本机令牌"
+                    },
+                    modifier = Modifier.fillMaxWidth(),
+                ) { Text("清除令牌") }
+            }
             message?.let {
                 Spacer(Modifier.height(12.dp))
                 Text(it, color = Ink)

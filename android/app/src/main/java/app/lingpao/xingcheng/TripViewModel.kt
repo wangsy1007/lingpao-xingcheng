@@ -14,6 +14,7 @@ import kotlinx.coroutines.withContext
 data class HomeUi(
     val loading: Boolean = false,
     val error: String? = null,
+    val needsSettings: Boolean = false,
     val summary: Summary? = null,
     val trips: List<TripRow> = emptyList(),
 )
@@ -30,8 +31,16 @@ class TripViewModel(app: Application) : AndroidViewModel(app) {
     private val repo = TripRepository(app)
     private val _baseUrl = MutableStateFlow(repo.baseUrl())
     val baseUrl: StateFlow<String> = _baseUrl
+    private val _tokenSaved = MutableStateFlow(repo.hasToken())
+    val tokenSaved: StateFlow<Boolean> = _tokenSaved
 
-    private val _home = MutableStateFlow(HomeUi(loading = true))
+    private val _home = MutableStateFlow(
+        if (repo.isReady()) {
+            HomeUi(loading = true)
+        } else {
+            HomeUi(loading = false, error = repo.missingMessage(), needsSettings = true)
+        },
+    )
     val home: StateFlow<HomeUi> = _home
 
     private val _detail = MutableStateFlow(DetailUi())
@@ -43,16 +52,22 @@ class TripViewModel(app: Application) : AndroidViewModel(app) {
     fun loadHome() {
         homeJob?.cancel()
         homeJob = viewModelScope.launch {
-            _home.value = _home.value.copy(loading = true, error = null)
+            if (!repo.isReady()) {
+                _home.value = HomeUi(loading = false, error = repo.missingMessage(), needsSettings = true)
+                return@launch
+            }
+            _home.value = _home.value.copy(loading = true, error = null, needsSettings = false)
             try {
-                val loaded = withContext(Dispatchers.IO) {
-                    repo.summary(refresh = true) to repo.trips(refresh = true)
-                }
+                val loaded = withContext(Dispatchers.IO) { repo.home() }
                 _home.value = HomeUi(loading = false, summary = loaded.first, trips = loaded.second)
             } catch (error: CancellationException) {
                 throw error
             } catch (error: Exception) {
-                _home.value = _home.value.copy(loading = false, error = error.message ?: "加载失败")
+                _home.value = _home.value.copy(
+                    loading = false,
+                    error = error.message ?: "加载失败",
+                    needsSettings = !repo.isReady(),
+                )
             }
         }
     }
@@ -60,13 +75,13 @@ class TripViewModel(app: Application) : AndroidViewModel(app) {
     fun loadDetail(id: String) {
         detailJob?.cancel()
         detailJob = viewModelScope.launch {
+            if (!repo.isReady()) {
+                _detail.value = DetailUi(tripId = id, error = repo.missingMessage())
+                return@launch
+            }
             _detail.value = DetailUi(tripId = id, loading = true)
             try {
-                val loaded = withContext(Dispatchers.IO) {
-                    val detail = repo.trip(id)
-                    val track = if (detail.hasTrack) repo.track() else null
-                    detail to track
-                }
+                val loaded = withContext(Dispatchers.IO) { repo.detail(id) }
                 _detail.value = DetailUi(
                     tripId = id,
                     detail = loaded.first,
@@ -80,9 +95,14 @@ class TripViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
-    fun saveBaseUrl(raw: String) {
-        val normalized = TripRepository.normalizeBaseUrl(raw)
-        repo.saveBaseUrl(normalized)
-        _baseUrl.value = normalized
+    fun saveSettings(url: String, token: String) {
+        repo.save(url, token)
+        _baseUrl.value = repo.baseUrl()
+        _tokenSaved.value = repo.hasToken()
+    }
+
+    fun clearToken() {
+        repo.clearToken()
+        _tokenSaved.value = false
     }
 }

@@ -88,6 +88,10 @@ fun HomeScreen(vm: TripViewModel, onOpen: (String) -> Unit, onSettings: () -> Un
                 ) {
                     Text(ui.error ?: "没有行程数据", color = Ink)
                     Spacer(Modifier.height(16.dp))
+                    if (ui.needsSettings) {
+                        Button(onClick = onSettings) { Text("打开设置") }
+                        Spacer(Modifier.height(8.dp))
+                    }
                     Button(onClick = { vm.loadHome() }) { Text("重试") }
                 }
             }

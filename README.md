@@ -1,6 +1,6 @@
 # 零跑行程
 
-从 Home Assistant 的自定义集成「零跑汽车 / leapmotor」读取 Leapmotor A10 的行程，经这个后端交给 Android 客户端。手机只访问后端，不会保存 Home Assistant 长期访问令牌。
+从 Home Assistant 的自定义集成「零跑汽车 / leapmotor」读取 Leapmotor A10 的行程。Android 应用直接请求 Home Assistant，地址和长期访问令牌在手机设置里填写，令牌只存在这台手机上。仓库里另有一个可选的 FastAPI 后端，应用默认不用它。
 
 集成版本按清单对应 v0.3.8。官方云端 `drivingRecordList` 是空的，行程是集成自己记的。
 
@@ -19,7 +19,9 @@
 - 没有街道地址，只有坐标。里程若来自总里程差分，是整数公里，误差大约 ±1 km。
 - 零点之后「今日」会变成 0，最近一段行程仍可能是昨天的。首页会标明这种情况，不会把昨天的记录藏起来。
 
-## 后端
+## 可选后端
+
+手机默认不走这里。只有当你希望令牌留在服务器、而不是写进手机时，才需要运行这个服务。
 
 环境变量：
 
@@ -104,11 +106,19 @@ docker compose up --build -d
 
 ## Android
 
-应用名是「零跑行程」。首页是四个时段和最近行程列表；点进去看详情。最近一段会多显示电量、平均速度、轨迹点数，并用 WebView 里的 Leaflet 画在 OpenStreetMap 上，不需要地图密钥。更早的行程会写明只有最近一段有轨迹。
+应用名是「零跑行程」。首页是四个时段和最近行程列表；点进去看详情。最近一段会多显示电量、平均速度、轨迹点数，并用 WebView 里的 Leaflet 画在 OpenStreetMap 上，不需要地图密钥。更早的行程会写明只有最近一段有轨迹。零点之后今日里程变成 0 时，昨天的行程仍留在列表里，并有一行说明。
 
-默认后端地址是 `http://141.147.168.146:8080`。打开右上角设置可以改。填服务根地址，不要带 `/api`，也不要填 Home Assistant 的地址或令牌。
+应用直接调用 Home Assistant：
 
-模拟器访问电脑上的后端时，把地址改成 `http://10.0.2.2:8080`。
+`GET {地址}/api/states/{实体}`，请求头 `Authorization: Bearer <令牌>`。
+
+打开右上角设置：
+
+- 地址默认是 `http://47.93.99.2:8123`，可以改成你的 NAS。不要在末尾加 `/api`。
+- 长期访问令牌填在同一页。它用 EncryptedSharedPreferences 存在本机，不会写进源码、资源、Gradle 或日志。留空表示不修改已保存的令牌。
+- 还没填令牌或地址时，首页会提示去设置，不会闪退。
+
+Home Assistant 是 HTTP，应用允许明文访问你填写的地址。
 
 构建调试包：
 
@@ -132,8 +142,8 @@ adb install -r android/app/build/outputs/apk/debug/lingpao-xingcheng-debug.apk
 adb shell am start -n app.lingpao.xingcheng/.MainActivity
 ```
 
-手机和后端要在能互通的网络里。后端用的是 HTTP，应用允许明文流量。
+手机要能访问上面的 Home Assistant 地址。
 
 ## 令牌
 
-`HA_LONG_LIVED_TOKEN` 只放在运行后端的环境变量或本机 `.env` 里。示例文件里这个值是空的。不要把它写进源码、夹具、日志或 README。
+应用里的令牌只保存在手机的加密存储中。可选后端如果要跑，`HA_LONG_LIVED_TOKEN` 只放在运行环境或本机 `.env` 里。示例文件里这个值是空的。不要把真令牌写进源码、夹具、日志或 README。
